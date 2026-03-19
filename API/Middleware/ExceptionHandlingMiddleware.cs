@@ -35,7 +35,7 @@ namespace MeetingScheduler.API.Middleware
         {
             var code = HttpStatusCode.InternalServerError;
 
-            //Map known domain exceptions to status codes here
+            // Map known domain exceptions to status codes here
             if (exception is KeyNotFoundException) code = HttpStatusCode.NotFound;
 
             var response = new

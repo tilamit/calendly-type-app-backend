@@ -13,7 +13,7 @@ namespace MeetingScheduler.Domain.Entities
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
         public DateTime? UpdatedAt { get; set; }
         
-        //Navigation properties
+        // Navigation properties
         public virtual ICollection<AvailabilitySlot> AvailabilitySlots { get; set; } = new List<AvailabilitySlot>();
         public virtual ICollection<Booking> Bookings { get; set; } = new List<Booking>();
         public virtual CalendarSync CalendarSync { get; set; }

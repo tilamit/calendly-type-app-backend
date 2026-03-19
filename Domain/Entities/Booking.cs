@@ -3,12 +3,12 @@ using System.ComponentModel.DataAnnotations.Schema;
 
 namespace MeetingScheduler.Domain.Entities
 {
-    [Table("Bookings", Schema = "dbo")]  //Table in dbo schema
+    [Table("Bookings", Schema = "dbo")]  // Table in dbo schema
     public class Booking
     {
         public Guid Id { get; set; }
         public Guid UserId { get; set; }
-        public Guid? AvailabilitySlotId { get; set; }
+        public Guid AvailabilitySlotId { get; set; }
         public string MeetingTitle { get; set; } = string.Empty;
         public string GuestName { get; set; } = string.Empty;
         public string GuestEmail { get; set; } = string.Empty;
@@ -21,7 +21,7 @@ namespace MeetingScheduler.Domain.Entities
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
         public DateTime? UpdatedAt { get; set; }
         
-        //Navigation properties
+        // Navigation properties
         public virtual User User { get; set; }
         public virtual AvailabilitySlot AvailabilitySlot { get; set; }
     }

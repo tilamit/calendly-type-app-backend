@@ -32,23 +32,27 @@ namespace MeetingScheduler.Infrastructure.Services
 
         public async Task<BookingResponseDto> CreateBookingAsync(CreateBookingDto dto)
         {
-            //Check if user exists
+            // Check if user exists
             var user = await _context.Users.FindAsync(dto.UserId);
             if (user == null)
                 return new BookingResponseDto { Success = false, Message = "User not found" };
 
-            //Check for overlapping bookings
+            // When trying to book a new slot (Includes date and time)
+            var newStartTime = dto.StartTime; // e.g., 2026-03-15 13:30:00
+            var newEndTime = dto.EndTime;     // e.g., 2026-03-15 14:00:00
+
             var overlappingBooking = await _context.Bookings
                 .Where(b => b.UserId == dto.UserId &&
-                           ((b.StartTime <= dto.StartTime && b.EndTime > dto.StartTime) ||
-                            (b.StartTime < dto.EndTime && b.EndTime >= dto.EndTime) ||
-                            (dto.StartTime <= b.StartTime && dto.EndTime >= b.EndTime)))
+                            // Check if dates overlap first (Same date or spanning multiple days)
+                            b.StartTime.Date == newStartTime.Date && // Same date
+                            b.StartTime < newEndTime &&
+                            b.EndTime > newStartTime)
                 .FirstOrDefaultAsync();
 
             if (overlappingBooking != null)
                 return new BookingResponseDto { Success = false, Message = "Time slot already booked" };
 
-            //Create booking
+            // Create booking
             var booking = new Booking
             {
                 Id = Guid.NewGuid(),
@@ -67,13 +71,13 @@ namespace MeetingScheduler.Infrastructure.Services
             _context.Bookings.Add(booking);
             await _context.SaveChangesAsync();
                 
-            //Sync to Google Calendar
+            // Sync to Google Calendar
             if (_calendarService != null)
             {
                 await _calendarService.SyncBookingToCalendarAsync(dto.UserId, booking.Id);
             }
 
-            //Send confirmation email
+            // Send confirmation email
             if (_emailService != null)
             {
                 await _emailService.SendBookingConfirmationAsync(booking);
@@ -119,7 +123,8 @@ namespace MeetingScheduler.Infrastructure.Services
                     MeetingDescription = b.MeetingDescription ?? string.Empty,
                     Status = b.Status ?? string.Empty,
                     BookingLink = b.BookingLink ?? string.Empty,
-                    CreatedAt = b.CreatedAt
+                    CreatedAt = b.CreatedAt, 
+                    AvailabilitySlotId = b.AvailabilitySlotId
                 }).FirstOrDefaultAsync();
 
             if (booking == null)
@@ -158,12 +163,23 @@ namespace MeetingScheduler.Infrastructure.Services
             if (!string.IsNullOrEmpty(dto.Status))
                 booking.Status = dto.Status;
 
+            // Load the existing AvailabilitySlot
+            var availabilitySlot = await _context.AvailabilitySlots
+                .FindAsync(dto.AvailabilitySlotId);
+
+            if (availabilitySlot == null)
+            {
+                return new BookingResponseDto { Success = false, Message = "Availability slot not found" };
+            }
+
+            booking.AvailabilitySlot = availabilitySlot; // This is a tracked entity
+
             booking.UpdatedAt = DateTime.UtcNow;
 
             _context.Bookings.Update(booking);
             await _context.SaveChangesAsync();
 
-            //Update Google Calendar event if calendar service is available
+            // Update Google Calendar event if calendar service is available
             if (_calendarService != null && !string.IsNullOrEmpty(booking.GoogleCalendarEventId))
             {
                 var eventDto = new CalendarEventDto
@@ -190,7 +206,8 @@ namespace MeetingScheduler.Infrastructure.Services
                 MeetingDescription = booking.MeetingDescription,
                 Status = booking.Status,
                 BookingLink = booking.BookingLink,
-                CreatedAt = booking.CreatedAt
+                CreatedAt = booking.CreatedAt,
+                AvailabilitySlotId = booking.AvailabilitySlotId,
             };
 
             return new BookingResponseDto
@@ -207,7 +224,7 @@ namespace MeetingScheduler.Infrastructure.Services
             if (booking == null)
                 return false;
 
-            //Delete from Google Calendar if available
+            // Delete from Google Calendar if available
             if (_calendarService != null && !string.IsNullOrEmpty(booking.GoogleCalendarEventId))
             {
                 await _calendarService.DeleteCalendarEventAsync(booking.UserId, booking.GoogleCalendarEventId);
