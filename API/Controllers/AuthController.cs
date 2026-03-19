@@ -1,7 +1,11 @@
-using Microsoft.AspNetCore.Mvc;
-using System.Threading.Tasks;
+using Google.Apis.Auth.OAuth2.Requests;
 using MeetingScheduler.Application.DTOs;
 using MeetingScheduler.Application.Interfaces;
+using MeetingScheduler.Infrastructure.Services;
+using Microsoft.AspNetCore.Mvc;
+using System.IdentityModel.Tokens.Jwt;
+using System.Threading.Tasks;
+using RefreshTokenRequest = MeetingScheduler.Application.DTOs.RefreshTokenRequest;
 
 namespace MeetingScheduler.API.Controllers
 {
@@ -10,10 +14,12 @@ namespace MeetingScheduler.API.Controllers
     public class AuthController : ControllerBase
     {
         private readonly IAuthService _authService;
+        private readonly GoogleAuthService _googleAuthService;
 
-        public AuthController(IAuthService authService)
+        public AuthController(IAuthService authService, GoogleAuthService googleAuthService)
         {
             _authService = authService;
+            _googleAuthService = googleAuthService;
         }
 
         [HttpGet("google")]
@@ -34,8 +40,30 @@ namespace MeetingScheduler.API.Controllers
         [HttpGet("validate")]
         public async Task<IActionResult> ValidateToken([FromQuery] string token)
         {
-            var isValid = await _authService.ValidateTokenAsync(token);
-            return Ok(new { isValid });
+            var result = await _googleAuthService.ValidateTokenWithGoogleStatusAsync(token);
+            return Ok(new
+            {
+                isValid = result.IsValid,
+                requiresRefresh = result.RequiresRefresh
+            });
+        }
+
+        [HttpPost("refresh")]
+        public async Task<IActionResult> RefreshToken([FromBody] RefreshTokenRequest request)
+        {
+            try
+            {
+                var response = await _googleAuthService.RefreshJwtTokenAsync(request.UserId);
+                return Ok(response);
+            }
+            catch (UnauthorizedAccessException ex)
+            {
+                return Unauthorized(new { error = ex.Message, requiresReauth = true });
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, new { error = "Failed to refresh token" });
+            }
         }
     }
 }

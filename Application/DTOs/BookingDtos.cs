@@ -5,7 +5,7 @@ namespace MeetingScheduler.Application.DTOs
     public class CreateBookingDto
     {
         public Guid UserId { get; set; }
-        public Guid? AvailabilitySlotId { get; set; }
+        public Guid AvailabilitySlotId { get; set; } 
         public string GuestName { get; set; } = string.Empty;
         public string GuestEmail { get; set; } = string.Empty;
         public DateTime StartTime { get; set; }
@@ -16,6 +16,7 @@ namespace MeetingScheduler.Application.DTOs
 
     public class UpdateBookingDto
     {
+        public Guid AvailabilitySlotId { get; set; }
         public string MeetingTitle { get; set; } = string.Empty;
         public string MeetingDescription { get; set; } = string.Empty;
         public DateTime? StartTime { get; set; }
@@ -37,6 +38,7 @@ namespace MeetingScheduler.Application.DTOs
         public string Status { get; set; } = string.Empty;
         public string BookingLink { get; set; } = string.Empty;
         public DateTime CreatedAt { get; set; }
+        public Guid AvailabilitySlotId { get; set; }
     }
 
     public class BookingResponseDto

@@ -88,8 +88,8 @@ namespace Infrastructure.Services
                 <div class='details'>
                     <h3>Shareable Link</h3>
                     <p>Share this link with others to view booking details:</p>
-                    <p><a href='{booking.BookingLink}'>{booking.BookingLink}</a></p>
-                    <a href='{booking.BookingLink}' class='button'>View Booking Details</a>
+                    <p><a href='http://localhost:4200/booking/details/{booking.BookingLink}'>{booking.BookingLink}</a></p>
+                    <a href='http://localhost:4200/booking/details/{booking.BookingLink}' class='button'>View Booking Details</a>
                 </div>
                 
                 <p>This meeting will be added to your Google Calendar automatically.</p>

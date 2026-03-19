@@ -1,12 +1,14 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
+using Application.DTOs;
 using MeetingScheduler.Application.DTOs;
 using MeetingScheduler.Application.Interfaces;
 using MeetingScheduler.Domain.Entities;
 using MeetingScheduler.Persistence.Data;
+using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
 
 namespace MeetingScheduler.Infrastructure.Services
 {
@@ -24,7 +26,6 @@ namespace MeetingScheduler.Infrastructure.Services
             var slot = new AvailabilitySlot
             {
                 Id = Guid.NewGuid(),
-                UserId = userId,
                 DayOfWeek = dto.DayOfWeek,
                 StartTime = dto.StartTime,
                 EndTime = dto.EndTime,
@@ -40,7 +41,6 @@ namespace MeetingScheduler.Infrastructure.Services
             return new AvailabilitySlotDto
             {
                 Id = slot.Id,
-                UserId = slot.UserId,
                 DayOfWeek = slot.DayOfWeek,
                 StartTime = slot.StartTime,
                 EndTime = slot.EndTime,
@@ -80,7 +80,6 @@ namespace MeetingScheduler.Infrastructure.Services
             return new AvailabilitySlotDto
             {
                 Id = slot.Id,
-                UserId = slot.UserId,
                 DayOfWeek = slot.DayOfWeek,
                 StartTime = slot.StartTime,
                 EndTime = slot.EndTime,
@@ -104,13 +103,11 @@ namespace MeetingScheduler.Infrastructure.Services
         public async Task<List<AvailabilitySlotDto>> GetUserAvailabilitySlotsAsync(Guid userId)
         {
             var slots = await _context.AvailabilitySlots
-                .Where(s => s.UserId == userId)
                 .ToListAsync();
 
             return slots.Select(s => new AvailabilitySlotDto
             {
                 Id = s.Id,
-                UserId = s.UserId,
                 DayOfWeek = s.DayOfWeek,
                 StartTime = s.StartTime,
                 EndTime = s.EndTime,
@@ -120,25 +117,25 @@ namespace MeetingScheduler.Infrastructure.Services
             }).ToList();
         }
 
-        public async Task<List<DateTime>> GetAvailableSlotsAsync(Guid userId, DateTime date)
+        public async Task<List<AvailableSlotDto>> GetAvailableSlotsAsync(Guid userId, DateTime date)
         {
-            var slots = new List<DateTime>();
+            var slots = new List<AvailableSlotDto>();
             var dayOfWeek = date.DayOfWeek;
             var now = DateTime.UtcNow;
 
-            //Get availability slots for this day
+            // Get all availability slots using raw SQL
             var availabilitySlots = await _context.AvailabilitySlots
-                .Where(s => s.UserId == userId && 
-                           s.DayOfWeek == dayOfWeek &&
-                           (!s.ValidFrom.HasValue || s.ValidFrom <= date) &&
-                           (!s.ValidTo.HasValue || s.ValidTo >= date))
-                .ToListAsync();
-
-            //Get existing bookings for this date
-            var bookings = await _context.Bookings
-                .Where(b => b.UserId == userId && 
-                           b.StartTime.Date == date.Date &&
-                           b.Status != "Cancelled")
+              .FromSqlRaw(@"
+                SELECT Id,
+                UserId,
+                DayOfWeek,
+                StartTime,
+                EndTime,
+                IsRecurring,
+                ValidFrom,
+                ValidTo,
+                CreatedAt FROM AvailabilitySlots ORDER BY DayOfWeek,
+                StartTime")
                 .ToListAsync();
 
             foreach (var availabilitySlot in availabilitySlots)
@@ -146,32 +143,17 @@ namespace MeetingScheduler.Infrastructure.Services
                 var currentSlot = date.Date.Add(availabilitySlot.StartTime);
                 var slotEnd = date.Date.Add(availabilitySlot.EndTime);
 
-                //Generate 30-minute slots within the availability window
-                while (currentSlot.AddMinutes(30) <= slotEnd)
+                var slotStart = currentSlot;
+                var slotEndTime = slotEnd;
+
+                slots.Add(new AvailableSlotDto
                 {
-                    var slotStart = currentSlot;
-                    var slotEndTime = currentSlot.AddMinutes(30);
-
-                    //Check if slot is in the future
-                    if (slotStart > now)
-                    {
-                        //Check if slot is not booked
-                        var isBooked = bookings.Any(b => 
-                            (slotStart >= b.StartTime && slotStart < b.EndTime) ||
-                            (slotEndTime > b.StartTime && slotEndTime <= b.EndTime) ||
-                            (slotStart <= b.StartTime && slotEndTime >= b.EndTime));
-
-                        if (!isBooked)
-                        {
-                            slots.Add(slotStart);
-                        }
-                    }
-
-                    currentSlot = currentSlot.AddMinutes(30);
-                }
+                    StartTime = slotStart,
+                    AvailabilitySlotId = availabilitySlot.Id
+                });
             }
 
-            return slots.OrderBy(s => s).ToList();
+            return slots.OrderBy(s => s.StartTime).ToList();
         }
     }
 }

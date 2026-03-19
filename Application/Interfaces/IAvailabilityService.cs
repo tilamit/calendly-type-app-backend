@@ -1,7 +1,8 @@
+using Application.DTOs;
+using MeetingScheduler.Application.DTOs;
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
-using MeetingScheduler.Application.DTOs;
 
 namespace MeetingScheduler.Application.Interfaces
 {
@@ -11,6 +12,6 @@ namespace MeetingScheduler.Application.Interfaces
         Task<AvailabilitySlotDto> UpdateAvailabilitySlotAsync(Guid slotId, UpdateAvailabilitySlotDto dto);
         Task<bool> DeleteAvailabilitySlotAsync(Guid slotId);
         Task<List<AvailabilitySlotDto>> GetUserAvailabilitySlotsAsync(Guid userId);
-        Task<List<DateTime>> GetAvailableSlotsAsync(Guid userId, DateTime date);
+        Task<List<AvailableSlotDto>> GetAvailableSlotsAsync(Guid userId, DateTime date);
     }
 }

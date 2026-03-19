@@ -19,7 +19,7 @@ namespace MeetingScheduler.Persistence.Data
         {
             base.OnModelCreating(modelBuilder);
 
-            //User configuration
+            // User configuration
             modelBuilder.Entity<User>(entity =>
             {
                 entity.HasKey(e => e.Id);
@@ -31,18 +31,14 @@ namespace MeetingScheduler.Persistence.Data
                 entity.Property(e => e.ProfilePicture).HasMaxLength(500);
             });
 
-            //AvailabilitySlot configuration
+            // AvailabilitySlot configuration
             modelBuilder.Entity<AvailabilitySlot>(entity =>
             {
                 entity.HasKey(e => e.Id);
-                
-                entity.HasOne(e => e.User)
-                    .WithMany(u => u.AvailabilitySlots)
-                    .HasForeignKey(e => e.UserId)
-                    .OnDelete(DeleteBehavior.Cascade);
+                entity.Ignore(e => e.User);
             });
 
-            //Booking configuration
+            // Booking configuration
             modelBuilder.Entity<Booking>(entity =>
             {
                 entity.HasKey(e => e.Id);
@@ -66,7 +62,7 @@ namespace MeetingScheduler.Persistence.Data
                     .OnDelete(DeleteBehavior.SetNull);
             });
 
-            //CalendarSync configuration
+            // CalendarSync configuration
             modelBuilder.Entity<CalendarSync>(entity =>
             {
                 entity.HasKey(e => e.Id);

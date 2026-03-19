@@ -10,7 +10,6 @@ namespace MeetingScheduler.API.Controllers
 {
     [ApiController]
     [Route("api/[controller]")]
-    [Authorize]
     public class BookingsController : ControllerBase
     {
         private readonly IBookingService _bookingService;
@@ -21,8 +20,10 @@ namespace MeetingScheduler.API.Controllers
         }
 
         [HttpPost]
+        [Authorize]
         public async Task<IActionResult> CreateBooking([FromBody] CreateBookingDto dto)
         {
+            Guid? parsedGuid = dto.AvailabilitySlotId;
             var response = await _bookingService.CreateBookingAsync(dto);
             if (!response.Success)
                 return BadRequest(new { response.Message });
@@ -31,10 +32,9 @@ namespace MeetingScheduler.API.Controllers
         }
 
         [HttpGet("{id}")]
+        [Authorize]
         public async Task<IActionResult> GetBooking(Guid id)
         {
-            //string guidString = "22222222-2222-2222-2222-222222222222";
-            //id = Guid.Parse(guidString);
             var response = await _bookingService.GetBookingAsync(id);
             if (!response.Success)
                 return NotFound(new { response.Message });
@@ -43,6 +43,7 @@ namespace MeetingScheduler.API.Controllers
         }
 
         [HttpGet("user/{userId}")]
+        [Authorize]
         public async Task<IActionResult> GetUserBookings(Guid userId)
         {
             var bookings = await _bookingService.GetUserBookingsAsync(userId);
@@ -60,6 +61,7 @@ namespace MeetingScheduler.API.Controllers
         }
 
         [HttpPut("{id}")]
+        [Authorize]
         public async Task<IActionResult> UpdateBooking(Guid id, [FromBody] UpdateBookingDto dto)
         {
             var response = await _bookingService.UpdateBookingAsync(id, dto);
@@ -70,6 +72,7 @@ namespace MeetingScheduler.API.Controllers
         }
 
         [HttpDelete("{id}")]
+        [Authorize]
         public async Task<IActionResult> DeleteBooking(Guid id)
         {
             var success = await _bookingService.DeleteBookingAsync(id);
@@ -80,11 +83,12 @@ namespace MeetingScheduler.API.Controllers
         }
 
         [HttpGet("user/{userId}/range")]
+        [Authorize]
         public async Task<IActionResult> GetUserBookingsByDateRange(Guid userId,
             [FromQuery] DateTime startDate,
             [FromQuery] DateTime endDate)
         {
-            //Set default time to start/end of day if only date is provided
+            // Set default time to start/end of day if only date is provided
             if (startDate.TimeOfDay == TimeSpan.Zero)
             {
                 startDate = startDate.Date;

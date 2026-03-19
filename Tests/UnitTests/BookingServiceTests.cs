@@ -22,7 +22,7 @@ namespace MeetingScheduler.Tests.UnitTests
         {
             _mockCalendarService = new Mock<ICalendarService>();
             
-            //InMemory database for testing
+            // InMemory database for testing
             _options = new DbContextOptionsBuilder<ApplicationDbContext>()
                 .UseInMemoryDatabase(databaseName: $"TestDb_{Guid.NewGuid()}")
                 .Options;
@@ -33,7 +33,7 @@ namespace MeetingScheduler.Tests.UnitTests
         [Fact]
         public async Task CreateBookingAsync_ValidData_ReturnsSuccess()
         {
-            //Arrange
+            // Arrange
             using var context = new ApplicationDbContext(_options);
             var service = new BookingService(context, _mockCalendarService.Object);
             
@@ -57,10 +57,10 @@ namespace MeetingScheduler.Tests.UnitTests
                 EndTime = DateTime.UtcNow.AddHours(2)
             };
 
-            //Act
+            // Act
             var result = await service.CreateBookingAsync(dto);
 
-            //Assert
+            // Assert
             Assert.True(result.Success);
             Assert.Equal("Booking created successfully", result.Message);
             Assert.NotNull(result.Booking);
@@ -70,7 +70,7 @@ namespace MeetingScheduler.Tests.UnitTests
         [Fact]
         public async Task CreateBookingAsync_OverlappingTime_ReturnsFailure()
         {
-            //Arrange
+            // Arrange
             using var context = new ApplicationDbContext(_options);
             var service = new BookingService(context, _mockCalendarService.Object);
             
@@ -83,7 +83,7 @@ namespace MeetingScheduler.Tests.UnitTests
             };
             context.Users.Add(user);
             
-            //Add existing booking
+            // Add existing booking
             var existingBooking = new Domain.Entities.Booking
             {
                 Id = Guid.NewGuid(),
@@ -104,14 +104,14 @@ namespace MeetingScheduler.Tests.UnitTests
                 GuestName = "New Guest",
                 GuestEmail = "new@example.com",
                 MeetingTitle = "New Meeting",
-                StartTime = DateTime.UtcNow.AddHours(1).AddMinutes(30), //Overlaps
+                StartTime = DateTime.UtcNow.AddHours(1).AddMinutes(30), // Overlaps
                 EndTime = DateTime.UtcNow.AddHours(2).AddMinutes(30)
             };
 
-            //Act
+            // Act
             var result = await service.CreateBookingAsync(dto);
 
-            //Assert
+            // Assert
             Assert.False(result.Success);
             Assert.Equal("Time slot already booked", result.Message);
         }
@@ -119,7 +119,7 @@ namespace MeetingScheduler.Tests.UnitTests
         [Fact]
         public async Task GetBookingAsync_ExistingBooking_ReturnsBooking()
         {
-            //Arrange
+            // Arrange
             using var context = new ApplicationDbContext(_options);
             var service = new BookingService(context, _mockCalendarService.Object);
             
@@ -148,10 +148,10 @@ namespace MeetingScheduler.Tests.UnitTests
             context.Bookings.Add(booking);
             await context.SaveChangesAsync();
 
-            //Act
+            // Act
             var result = await service.GetBookingAsync(bookingId);
 
-            //Assert
+            // Assert
             Assert.True(result.Success);
             Assert.NotNull(result.Booking);
             Assert.Equal(bookingId, result.Booking.Id);
@@ -160,7 +160,7 @@ namespace MeetingScheduler.Tests.UnitTests
         [Fact]
         public async Task DeleteBookingAsync_ExistingBooking_ReturnsTrue()
         {
-            //Arrange
+            // Arrange
             using var context = new ApplicationDbContext(_options);
             var service = new BookingService(context, _mockCalendarService.Object);
             
@@ -179,10 +179,10 @@ namespace MeetingScheduler.Tests.UnitTests
             context.Bookings.Add(booking);
             await context.SaveChangesAsync();
 
-            //Act
+            // Act
             var result = await service.DeleteBookingAsync(bookingId);
 
-            //Assert
+            // Assert
             Assert.True(result);
             Assert.False(context.Bookings.Any(b => b.Id == bookingId));
         }

@@ -56,7 +56,7 @@ namespace MeetingScheduler.Infrastructure.Services
 
             if (existingUser == null)
             {
-                //Create new user
+                // Create new user
                 var user = new User
                 {
                     Id = Guid.NewGuid(),
@@ -75,7 +75,7 @@ namespace MeetingScheduler.Infrastructure.Services
             }
             else
             {
-                //Update existing user
+                // Update existing user
                 existingUser.Name = userDto.Name;
                 existingUser.ProfilePicture = userDto.ProfilePicture;
                 existingUser.UpdatedAt = DateTime.UtcNow;
